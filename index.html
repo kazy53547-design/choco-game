@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チョコの奇妙な冒険</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: radial-gradient(ellipse at center, #0c0d28 0%, #05060f 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: 'Hiragino Sans', 'Meiryo', sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+#gameCanvas {
+  border: 2px solid rgba(100,180,255,0.2);
+  border-radius: 10px;
+  box-shadow: 0 0 50px rgba(60,140,255,0.18);
+}
+#hint {
+  color: rgba(255,255,255,0.35);
+  font-size: 13px;
+  margin-top: 8px;
+  letter-spacing: 0.06em;
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="640" height="530"></canvas>
+<div id="hint">← → キー / マウス / タッチで操作</div>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// ── Sprite images ──
+const SECCO_IMG = new Image();
+SECCO_IMG.src = 'data:image/png;base64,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';
+const SECCO_HAPPY_IMG = new Image();
+SECCO_HAPPY_IMG.src = 'data:image/png;base64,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';
+const CHOCO_IMG = new Image();
+CHOCO_IMG.src = 'data:image/png;base64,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-up requires level * 3 catches (L1→3, L2→6, L3→9, ...)
+function catchesRequired() { return level * 3; }
+
+// ── STATE ──
+let gState = 'START';
+let score = 0, lives = 3, level = 1, catchCount = 0;
+let specialSeccoMsg = '';   // セッコ特別吹き出し
+let specialChocoMsg = [];   // チョコ特別吹き出し（複数行）
+let specialMsgTimer = 0;
+let frame = 0;
+let lvUpTimer = 0;
+let betweenTimer = 0;
+let setActive = false;
+let pendingSpawns = [];
+let cubes = [], particles = [], droolDrops = [];
+
+// ── PLAYER ──
+const PL = {
+  x: 140, y: H - 98,
+  w: PLAYER_W, h: PLAYER_H,
+  speed: 7,
+  squishX: 1, squishY: 1,
+  drooling: false, droolTimer: 0,
+  flash: 0,
+};
+// 体全体が判定 → 体の中心
+function mouthPos() {
+  return { x: PL.x + PL.w/2, y: PL.y + PL.h/2 };
+}
+
+// ── THROWER ──
+const TR = {
+  x: W - PLATFORM_W + 20,
+  y: H - 230,
+  happyTimer: 0,
+  throwTimer: 0,
+};
+
+// ── INPUT ──
+const keys = {};
+let mouseX = -1;
+let touchLeft = false, touchRight = false;
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if ([' ','Enter'].includes(e.key) && (gState==='START'||gState==='GAMEOVER'||gState==='ENDING')) resetGame();
+  if (['ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => keys[e.key] = false);
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouseX = (e.clientX - r.left) * (W / r.width);
+});
+canvas.addEventListener('click', () => { if (gState==='START'||gState==='GAMEOVER'||gState==='ENDING') resetGame(); });
+function getTouchSide(e) {
+  const r = canvas.getBoundingClientRect();
+  const tx = (e.touches[0].clientX - r.left) * (W / r.width);
+  return tx < W / 2 ? 'left' : 'right';
+}
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (gState==='START'||gState==='GAMEOVER'||gState==='ENDING') { resetGame(); return; }
+  const side = getTouchSide(e);
+  touchLeft = side === 'left';
+  touchRight = side === 'right';
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (gState!=='PLAYING' && gState!=='LEVELUP') return;
+  const side = getTouchSide(e);
+  touchLeft = side === 'left';
+  touchRight = side === 'right';
+}, { passive: false });
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  touchLeft = false; touchRight = false;
+}, { passive: false });
+
+// ── HELPERS ──
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+function drawHeart(x, y, s, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y + s*0.3);
+  ctx.bezierCurveTo(x, y,       x-s, y,       x-s, y+s*0.55);
+  ctx.bezierCurveTo(x-s, y+s*1.1, x, y+s*1.35, x, y+s*1.35);
+  ctx.bezierCurveTo(x, y+s*1.35, x+s, y+s*1.1, x+s, y+s*0.55);
+  ctx.bezierCurveTo(x+s, y,       x, y,         x, y+s*0.3);
+  ctx.fill();
+}
+
+// ── CUBE PHYSICS PARAMS (scale with level) ──
+function cubeParams() {
+  const lv = Math.min(level - 1, 8);
+  return {
+    gravity: 0.065 + lv * 0.018,   // lv1:0.065  lv9:0.209
+    vy0:   -(2.0 + lv * 0.25),     // lv1:-2.0   lv9:-4.0
+  };
+}
+
+// ── SPAWN ──
+function scheduleSet() {
+  const n = Math.min(level, 6);
+  pendingSpawns = [];
+  for (let i = 0; i < n; i++) pendingSpawns.push(i * 30);
+  setActive = true;
+}
+
+function spawnCube() {
+  TR.throwTimer = 22;
+  const { gravity, vy0 } = cubeParams();
+  const sx = TR.x + 10;
+  const sy = TR.y + 25;
+
+  // Target: within the reachable zone for the player
+  const lo = PL.w / 2 + 20;              // ~54
+  const hi = PLAYER_MAX_X + PL.w / 2 - 20; // ~435
+  // レベルが上がるほど投げる場所がランダムに
+  const spreadRange = Math.min(20 + level * 30, 260); // Lv1:50 Lv3:110 Lv6:200 Lv9:260
+  let spread = (Math.random() - 0.5) * spreadRange;
+  // Lv4以上: 20%の確率でわざと反対側へ
+  if (level >= 4 && Math.random() < 0.20) {
+    spread = (Math.random() > 0.5 ? 1 : -1) * (spreadRange * 0.6 + Math.random() * 80);
+  }
+  const targetX = Math.max(lo, Math.min(hi, PL.x + PL.w / 2 + spread));
+
+  // Horizontal velocity to reach targetX
+  const catchY = PL.y + 4;
+  const dy = catchY - sy;
+  // time to fall dy with initial vy0 and gravity:
+  //   dy = vy0*t + 0.5*gravity*t^2
+  //   => 0.5g*t^2 + vy0*t - dy = 0
+  const a = 0.5 * gravity, b = vy0, c = -dy;
+  const disc = b*b - 4*a*c;
+  const tFall = disc >= 0 ? (-b + Math.sqrt(disc)) / (2*a) : 80;
+  const vx = (targetX - sx) / Math.max(tFall, 20);
+
+  cubes.push({
+    x: sx, y: sy,
+    vx, vy: vy0, gravity,
+    rot: Math.random() * Math.PI * 2,
+    rotV: (Math.random() - 0.5) * 0.15,
+    size: 13,
+    caught: false, missed: false,
+  });
+}
+
+// ── PARTICLES ──
+function burst(x, y) {
+  for (let i = 0; i < 16; i++) {
+    const a = (Math.PI*2*i/16) + Math.random()*0.4;
+    const sp = 2.5 + Math.random()*3;
+    particles.push({
+      x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 1.5,
+      life: 40+Math.random()*20, max: 60,
+      s: 4+Math.random()*4,
+      col: `hsl(${40+Math.random()*50},100%,${60+Math.random()*20}%)`,
+    });
+  }
+}
+function missEffect(x, y) {
+  for (let i = 0; i < 10; i++) {
+    particles.push({
+      x, y, vx: (Math.random()-.5)*3, vy: -Math.random()*2,
+      life: 28, max: 28, s: 3, col: `hsl(0,80%,60%)`,
+    });
+  }
+}
+
+// ── RESET ──
+function resetGame() {
+  score=0; lives=3; level=1; catchCount=0; frame=0;
+  cubes=[]; particles=[]; droolDrops=[]; pendingSpawns=[];
+  PL.x=140; PL.droolTimer=0; PL.squishX=1; PL.squishY=1; PL.flash=0;
+  TR.happyTimer=0; TR.throwTimer=0;
+  specialSeccoMsg=''; specialChocoMsg=[]; specialMsgTimer=0;
+  setActive=false; betweenTimer=0; lvUpTimer=0;
+  mouseX=-1;
+  gState='PLAYING';
+  scheduleSet();
+}
+
+// ─────────────────────────────────────────
+// ── UPDATE ──
+// ─────────────────────────────────────────
+function update() {
+  frame++;
+  if (gState === 'START' || gState === 'GAMEOVER') return;
+
+  if (gState === 'LEVELUP') {
+    lvUpTimer--;
+    if (lvUpTimer <= 0) {
+      if (level >= 10) {
+        gState = 'ENDING';
+      } else {
+        gState = 'PLAYING'; scheduleSet();
+      }
+      // specialChocoMsg/specialSeccoMsg はレベル中も継続表示するため残す
+    }
+    return;
+  }
+
+  // Player movement
+  if (mouseX > 0) {
+    const diff = mouseX - (PL.x + PL.w/2);
+    if (Math.abs(diff) > 2) PL.x += diff * 0.16;
+  }
+  if (keys['ArrowLeft'] || keys['a'] || keys['A'] || touchLeft)  PL.x -= PL.speed;
+  if (keys['ArrowRight']|| keys['d'] || keys['D'] || touchRight) PL.x += PL.speed;
+  PL.x = Math.max(0, Math.min(PLAYER_MAX_X, PL.x));
+
+  PL.squishX += (1 - PL.squishX) * 0.14;
+  PL.squishY += (1 - PL.squishY) * 0.14;
+  if (PL.droolTimer > 0) { PL.droolTimer--; if (!PL.droolTimer) PL.drooling=false; }
+  if (PL.flash > 0) PL.flash--;
+  if (specialMsgTimer > 0) specialMsgTimer--;
+
+  // Pending spawns
+  for (let i = pendingSpawns.length-1; i >= 0; i--) {
+    pendingSpawns[i]--;
+    if (pendingSpawns[i] <= 0) { spawnCube(); pendingSpawns.splice(i,1); }
+  }
+
+  // After set resolves → wait then next set
+  if (setActive && cubes.length === 0 && pendingSpawns.length === 0) {
+    setActive = false;
+    betweenTimer = 55;
+  }
+  if (!setActive && betweenTimer > 0) {
+    betweenTimer--;
+    if (betweenTimer === 0) scheduleSet();
+  }
+
+  // Update cubes
+  const { x: mx, y: my } = mouthPos();
+  for (const c of cubes) {
+    if (c.caught || c.missed) continue;
+    c.x += c.vx; c.vy += c.gravity; c.y += c.vy; c.rot += c.rotV;
+
+    // Catch
+    const dx = c.x - mx, dy = c.y - my;
+    if (Math.sqrt(dx*dx + dy*dy) < 42) {
+      c.caught = true; score++; catchCount++;
+      burst(c.x, c.y);
+      PL.drooling=true; PL.droolTimer=110;
+      PL.squishX=0.65; PL.squishY=1.45; PL.flash=18;
+      TR.happyTimer=115;
+      if (catchCount >= catchesRequired()) {
+        catchCount=0; level++;
+        gState='LEVELUP'; lvUpTimer=165;
+        cubes=[]; pendingSpawns=[]; setActive=false;
+        // 特別セリフ設定
+        specialSeccoMsg = '';
+        specialChocoMsg = [];
+        specialMsgTimer = 500;
+        // セッコの特別セリフ（レベル別）
+        if (level === 2)  specialSeccoMsg = 'レロレロレロ～';
+        else if (level === 4)  specialSeccoMsg = 'オラオラオラァ～';
+        else if (level === 6)  specialSeccoMsg = '無駄無駄無駄無駄～';
+        else if (level === 8)  specialSeccoMsg = 'こいつはグレートですよ！';
+        else if (level === 10) specialSeccoMsg = 'ところで 「コロッセオ」ってさあ\n「殺っせよ」ォォって 聞こえない？';
+        if (level === 3) {
+          specialChocoMsg = ['3個か！？ 甘いの3個ほしいのか？', 'イヤしんぼめ！！'];
+        } else if (level === 5) {
+          specialChocoMsg = ['同時に5個 口でキャッチできるかな？', '手使っちゃだめだぞ'];
+        } else if (level === 7) {
+          specialChocoMsg = [
+            'うおおおおお！！ 良ぉお～～～～～しッ！',
+            'よしよしよしよしよしよしよしよし',
+            'よしよしよしよしよしよしよしよし',
+            'よしよしよしよしよしよしよしよし',
+            'よしよしよしよしよしよしよしよしよしよし',
+          ];
+        }
+      }
+    }
+    // Miss
+    if (!c.caught && (c.y > H+40 || c.x < -60 || c.x > W+60)) {
+      c.missed=true;
+      missEffect(Math.max(10, Math.min(W-10, c.x)), H-60);
+      if (--lives <= 0) gState='GAMEOVER';
+    }
+  }
+  cubes = cubes.filter(c => !c.caught && !c.missed);
+
+  if (TR.throwTimer > 0) TR.throwTimer--;
+  if (TR.happyTimer > 0) TR.happyTimer--;
+
+  // Particles
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles) { p.x+=p.vx; p.y+=p.vy; p.vy+=0.08; p.life--; }
+
+  // よだれしずく: 口の位置から、たまにだけ生成
+  const droolMouthY = PL.y + Math.floor(PL.h/2) - 17; // 顔の口の高さ
+  if (PL.drooling && frame % 22 === 0 && Math.random() < 0.65)
+    droolDrops.push({ x: PL.x + PL.w/2 + (Math.random()-.5)*10, y: droolMouthY, vy:0.8, life:38 });
+  droolDrops = droolDrops.filter(d=>d.life>0);
+  for (const d of droolDrops) { d.y+=d.vy; d.vy+=0.28; d.life--; }
+}
+
+// ─────────────────────────────────────────
+// ── DRAW ──
+// ─────────────────────────────────────────
+function drawBG() {
+  // ─── 夕焼けのイタリアの空 ───
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0,    '#1a0d3a');
+  sky.addColorStop(0.22, '#8b2515');
+  sky.addColorStop(0.46, '#d4601c');
+  sky.addColorStop(0.64, '#f0a030');
+  sky.addColorStop(0.80, '#f5c850');
+  sky.addColorStop(1,    '#dba855');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // 太陽の輝き
+  const sg = ctx.createRadialGradient(310, 295, 0, 310, 295, 200);
+  sg.addColorStop(0,    'rgba(255,235,130,0.55)');
+  sg.addColorStop(0.35, 'rgba(255,160,50,0.20)');
+  sg.addColorStop(1,    'rgba(255,80,0,0)');
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+
+  // ─── 月（左上） ───
+  const moonX = 68, moonY = 52;
+  const moonG = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, 28);
+  moonG.addColorStop(0,   'rgba(255,245,200,0.92)');
+  moonG.addColorStop(0.6, 'rgba(255,230,150,0.70)');
+  moonG.addColorStop(1,   'rgba(255,200,100,0)');
+  ctx.fillStyle = moonG; ctx.beginPath(); ctx.arc(moonX, moonY, 28, 0, Math.PI*2); ctx.fill();
+  // 月の輝きハロー
+  const moonH = ctx.createRadialGradient(moonX, moonY, 20, moonX, moonY, 65);
+  moonH.addColorStop(0,   'rgba(255,220,120,0.28)');
+  moonH.addColorStop(1,   'rgba(255,160,60,0)');
+  ctx.fillStyle = moonH; ctx.beginPath(); ctx.arc(moonX, moonY, 65, 0, Math.PI*2); ctx.fill();
+
+  // ─── 遠景シルエット（右背景の街並み） ───
+  ctx.fillStyle = 'rgba(18,8,2,0.82)';
+  const bldgs = [
+    [W-PLATFORM_W-10, H-252, 22, 110],
+    [W-PLATFORM_W+5,  H-270, 18, 128],
+    [W-PLATFORM_W-35, H-238, 16, 96],
+    [W-PLATFORM_W-58, H-220, 24, 78],
+  ];
+  for (const [bx,by,bw2,bh2] of bldgs) {
+    ctx.fillRect(bx, by, bw2, bh2);
+    // 小さなアーチ窓
+    ctx.fillStyle = 'rgba(6,2,0,0.92)';
+    for (let wi = 0; wi < 2; wi++) {
+      const wx = bx + bw2*0.2 + wi*(bw2*0.45), wy = by + 14, ww = bw2*0.28, wh = ww*1.4;
+      ctx.beginPath(); ctx.rect(wx, wy + ww/2, ww, wh - ww/2); ctx.arc(wx+ww/2, wy+ww/2, ww/2, Math.PI, 0); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(18,8,2,0.82)';
+  }
+
+  // ─── イトスギ（左・右のシルエット）─── 
+  function drawCypress(cx, baseY, h) {
+    ctx.fillStyle = 'rgba(12,6,0,0.88)';
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY);
+    ctx.quadraticCurveTo(cx - h*0.22, baseY - h*0.55, cx, baseY - h);
+    ctx.quadraticCurveTo(cx + h*0.22, baseY - h*0.55, cx, baseY);
+    ctx.fill();
+  }
+  drawCypress(76,  H-48, 145);
+  drawCypress(44,  H-48, 118);
+  drawCypress(W-PLATFORM_W-72, H-48, 130);
+
+  // ─── コロッセオのシルエット（背景・中央） ───
+  const wallCol = '#1e0c04', archCol = '#0d0501';
+  function archRow(x, y, w, h, n) {
+    ctx.fillStyle = wallCol; ctx.fillRect(x, y, w, h);
+    const aw = w / n;
+    ctx.fillStyle = archCol;
+    for (let i = 0; i < n; i++) {
+      const ax = x + i*aw + aw*0.13, aaw = aw*0.74;
+      const aah = h*0.80, ay = y + h - aah;
+      ctx.beginPath();
+      ctx.rect(ax, ay + aaw/2, aaw, aah - aaw/2);
+      ctx.arc(ax + aaw/2, ay + aaw/2, aaw/2, Math.PI, 0);
+      ctx.fill();
+    }
+  }
+  const cox = 88, coy = H-218, cow = 248, coh = 172;
+  archRow(cox,      coy + coh*0.70, cow,      coh*0.30, 14);
+  archRow(cox+16,   coy + coh*0.37, cow-32,   coh*0.35, 10);
+  archRow(cox+38,   coy,            cow-76,   coh*0.38,  8);
+  // 楕円形の頂部
+  ctx.fillStyle = wallCol;
+  ctx.beginPath();
+  ctx.ellipse(cox + cow/2, coy+3, (cow-76)/2+10, 16, 0, Math.PI, 0);
+  ctx.fill();
+
+  // ─── 左側ローマ風建物 ───
+  const bx = -8, bw2 = 105, bh2 = 172, by2 = H-48-bh2;
+  ctx.fillStyle = '#2e1a08';
+  ctx.fillRect(bx, by2, bw2, bh2);
+  // 柱
+  ctx.fillStyle = '#3d2410';
+  for (let c = 0; c < 4; c++) {
+    ctx.fillRect(bx + 8 + c*24, by2+8, 12, bh2-8);
+  }
+  // 三角屋根（ペディメント）
+  ctx.fillStyle = '#2e1a08';
+  ctx.beginPath();
+  ctx.moveTo(bx-2, by2+12); ctx.lineTo(bx+bw2+2, by2+12); ctx.lineTo(bx+bw2/2, by2-16);
+  ctx.closePath(); ctx.fill();
+  // アーチ窓
+  archRow(bx+6, by2+52, bw2-12, 56, 3);
+
+  // ─── 地面：石畳 ───
+  const gnd = ctx.createLinearGradient(0, H-52, 0, H);
+  gnd.addColorStop(0,'#a09065'); gnd.addColorStop(1,'#7a6845');
+  ctx.fillStyle = gnd; ctx.fillRect(0, H-48, W-PLATFORM_W, 48);
+  ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1;
+  for (let xi = 0; xi < W-PLATFORM_W; xi += 22) {
+    ctx.beginPath(); ctx.moveTo(xi, H-48); ctx.lineTo(xi, H); ctx.stroke();
+  }
+  for (let yi = H-46; yi < H; yi += 13) {
+    ctx.beginPath(); ctx.moveTo(0, yi); ctx.lineTo(W-PLATFORM_W, yi); ctx.stroke();
+  }
+  ctx.fillStyle = '#c0a870';
+  ctx.fillRect(0, H-52, W-PLATFORM_W, 5);
+
+  // ─── 右プラットフォーム：大理石 ───
+  const mg = ctx.createLinearGradient(W-PLATFORM_W, 0, W, 0);
+  mg.addColorStop(0,'#c0b090'); mg.addColorStop(0.5,'#ddd0b0'); mg.addColorStop(1,'#cec0a0');
+  ctx.fillStyle = mg; ctx.fillRect(W-PLATFORM_W, H-210, PLATFORM_W, 165);
+  // 大理石の筋
+  ctx.strokeStyle = 'rgba(160,140,100,0.32)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(W-PLATFORM_W+18, H-210); ctx.lineTo(W-138, H-90); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W-PLATFORM_W+58, H-210); ctx.lineTo(W-75, H-55); ctx.stroke();
+  // 天板
+  ctx.fillStyle = '#e0d0b0';
+  ctx.fillRect(W-PLATFORM_W, H-213, PLATFORM_W, 5);
+  // 左端の影
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(W-PLATFORM_W, H-208, 5, 163);
+  // アーチ装飾
+  ctx.strokeStyle = 'rgba(100,80,40,0.38)'; ctx.lineWidth = 2;
+  const pax = W-PLATFORM_W+14, paw = PLATFORM_W-22;
+  ctx.beginPath();
+  ctx.moveTo(pax, H-55);
+  ctx.lineTo(pax, H-55-48);
+  ctx.arc(pax + paw/2, H-55-48, paw/2, Math.PI, 0);
+  ctx.lineTo(pax+paw, H-55);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+// ── SECCO (player) ──
+function drawSecco() {
+  // 正面向き人型セッコ (110x150 sprite → 68x92 display)
+  const cx = PL.x + PL.w/2;
+  const cy = PL.y + PL.h/2;
+  const dw = 68, dh = 92;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(PL.squishX, PL.squishY);
+  if (PL.flash>0) { ctx.shadowColor='#aaffcc'; ctx.shadowBlur=22*(PL.flash/18); }
+
+  // スプライト描画 (通常 / よだれ笑顔)
+  const sprite = (PL.drooling && SECCO_HAPPY_IMG.complete) ? SECCO_HAPPY_IMG
+                 : (SECCO_IMG.complete ? SECCO_IMG : null);
+  if (sprite) ctx.drawImage(sprite, -dw/2, -dh/2, dw, dh);
+
+  // キャッチ成功キラキラ
+  if (PL.flash>0) {
+    ctx.strokeStyle='#ffee44'; ctx.lineWidth=2;
+    for(let a=0;a<6;a++){
+      const ang=(a/6)*Math.PI*2+frame*0.12;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang)*32,Math.sin(ang)*32);
+      ctx.lineTo(Math.cos(ang)*42,Math.sin(ang)*42);
+      ctx.stroke();
+    }
+  }
+  ctx.shadowBlur=0;
+  ctx.restore();
+
+  // よだれしずく（ワールド座標）
+  if (PL.drooling) {
+    ctx.fillStyle='rgba(60,205,255,0.9)';
+    for (const d of droolDrops) {
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, 2.2, 3.2, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+// ── CIOCCOLATA (thrower) ──
+function drawCioccolata() {
+  const isH = TR.happyTimer > 0;
+  const isT = TR.throwTimer > 0;
+  // Sprite is 120x220; display at 74x136
+  const dw=74, dh=136;
+  const bx = TR.x + 10;
+  const by = TR.y - 10;
+
+  ctx.save();
+  ctx.translate(bx + dw/2, by + dh/2);
+  if (isT) ctx.rotate(-0.22);
+
+  if (CHOCO_IMG.complete) {
+    ctx.drawImage(CHOCO_IMG, -dw/2, -dh/2, dw, dh);
+  }
+
+  // Happy overlay: squinted eyes + blush
+  if (isH) {
+    // Squinted happy arc eyes
+    const ey = -dh/2 + 46;
+    ctx.strokeStyle='#006688'; ctx.lineWidth=3; ctx.lineCap='round';
+    for(const ex of [-14,14]){
+      ctx.beginPath(); ctx.arc(ex, ey, 7, Math.PI+0.25, -0.25); ctx.stroke();
+      ctx.strokeStyle='#00ccee'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(ex, ey, 7, Math.PI+0.25, -0.25); ctx.stroke();
+      ctx.strokeStyle='#006688'; ctx.lineWidth=3;
+    }
+    // Blush
+    ctx.fillStyle='rgba(255,150,140,0.38)';
+    ctx.beginPath(); ctx.ellipse(-22,ey+5,9,5,0.1,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(22,ey+5,9,5,-0.1,0,Math.PI*2); ctx.fill();
+    // Sparkle lines
+    ctx.strokeStyle='#ffee44'; ctx.lineWidth=1.8;
+    for(let a=0;a<5;a++){
+      const ang=(a/5)*Math.PI*2+frame*0.06;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang)*32, Math.sin(ang)*32);
+      ctx.lineTo(Math.cos(ang)*40, Math.sin(ang)*40);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // チョコ吹き出し：LEVELUP/ENDING中は非表示。特別セリフがある間は継続表示。
+  const showBubble = gState !== 'LEVELUP' && gState !== 'ENDING' &&
+                     (isH || (specialChocoMsg.length > 0 && specialMsgTimer > 0));
+  if (showBubble) {
+    const alpha = isH ? Math.min(1, TR.happyTimer / 18) : Math.min(1, specialMsgTimer / 30);
+    const lines  = specialChocoMsg.length > 0 ? specialChocoMsg : ['よしよしよしー！'];
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = 'bold 14px sans-serif';
+    const lineH = 22;
+    const maxW  = Math.max(...lines.map(l => ctx.measureText(l).width));
+    const bw = Math.max(maxW + 28, 140);
+    const bh = lines.length * lineH + 18;
+    // 吹き出し中心 X はキャラの左側
+    const bcx = TR.x - 55;
+    const bby = TR.y - 22;      // 吹き出しの底辺Y
+
+    ctx.fillStyle = '#fffff8'; ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
+    roundRect(bcx - bw/2, bby - bh, bw, bh, 11); ctx.fill(); ctx.stroke();
+
+    // しっぽ（右下から吹き出し）
+    ctx.fillStyle = '#fffff8';
+    ctx.beginPath();
+    ctx.moveTo(bcx + 14, bby);
+    ctx.lineTo(bcx + 36, bby + 16);
+    ctx.lineTo(bcx + 4,  bby);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // テキスト
+    ctx.fillStyle = '#111'; ctx.textAlign = 'center';
+    lines.forEach((ln, i) => {
+      ctx.fillText(ln, bcx, bby - bh + 18 + i * lineH);
+    });
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+}
+// ── SUGAR CUBES ──
+function drawCubes() {
+  for (const c of cubes) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+    const s = c.size;
+    // Body
+    ctx.fillStyle='#fffff2';
+    ctx.strokeStyle='#ccc'; ctx.lineWidth=1;
+    ctx.fillRect(-s,-s,s*2,s*2);
+    ctx.strokeRect(-s,-s,s*2,s*2);
+    // Grid lines
+    ctx.strokeStyle='#e0e0d0'; ctx.lineWidth=0.7;
+    ctx.beginPath(); ctx.moveTo(0,-s); ctx.lineTo(0,s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s,0); ctx.lineTo(s,0); ctx.stroke();
+    // 3D highlights
+    ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.fillRect(-s,-s,s*2,2);
+    ctx.fillStyle='rgba(0,0,0,0.09)';
+    ctx.fillRect(-s,s-2,s*2,2);
+    ctx.fillRect(s-2,-s,2,s*2);
+    ctx.restore();
+  }
+}
+
+// ── PARTICLES ──
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha=(p.life/p.max)*0.9;
+    ctx.fillStyle=p.col;
+    const sz=p.s*(p.life/p.max);
+    ctx.fillRect(p.x-sz/2, p.y-sz/2, sz, sz);
+  }
+  ctx.globalAlpha=1;
+}
+
+// ── HUD ──
+function drawHUD() {
+  // Lives
+  for (let i=0;i<3;i++) drawHeart(16+i*34, 14, 13, i<lives ? '#ff2244' : '#3a3a50');
+
+  // Score
+  ctx.fillStyle='white'; ctx.font='bold 18px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(`スコア: ${score}`, W/2, 28);
+
+  // Level & cube count
+  const concurrent = Math.min(level, 6);
+  ctx.font='13px sans-serif'; ctx.fillStyle='#88ccff';
+  ctx.fillText(`Lv.${level}  ×${concurrent}個  あと${catchesRequired()-catchCount}個`, W/2, 50);
+
+  // XP bar
+  const pct = catchCount / catchesRequired();
+  const bw=120, bx=W/2-bw/2;
+  ctx.fillStyle='rgba(255,255,255,0.1)';
+  roundRect(bx, 57, bw, 9, 4); ctx.fill();
+  const xpg=ctx.createLinearGradient(bx,0,bx+bw,0);
+  xpg.addColorStop(0,'#33ff88'); xpg.addColorStop(1,'#00ccff');
+  ctx.fillStyle=xpg;
+  roundRect(bx, 57, bw*pct, 9, 4); ctx.fill();
+
+  ctx.textAlign='left';
+}
+
+// ── LEVEL UP OVERLAY ──
+function drawLvUp() {
+  const t = lvUpTimer;
+  const fi = Math.min(1,(165-t)/20);
+  const fo = t<30 ? t/30 : 1;
+  const al = fi*fo;
+  ctx.fillStyle=`rgba(0,0,0,${al*0.5})`; ctx.fillRect(0,0,W,H);
+
+  // セッコ吹き出し（通常 + 特別メッセージ）
+  ctx.save();
+  ctx.globalAlpha = al;
+  {
+    const bx = PL.x + PL.w/2;
+    const by = PL.y - 14;
+    ctx.font = 'bold 14px sans-serif';
+
+    // セッコの特別セリフがあれば表示、なければ標準シャウト
+    const lines = specialSeccoMsg ? specialSeccoMsg.split('\n') : ['おっうおっおぅおおぅ！'];
+
+    const lineH = 20;
+    const maxW = Math.max(...lines.map(l => ctx.measureText(l).width));
+    const bw = maxW + 26, bh = lines.length * lineH + 16, br = 10;
+    const bubbleTop = by - bh;
+
+    // 吹き出し本体
+    ctx.fillStyle = '#fffff8'; ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
+    roundRect(bx - bw/2, bubbleTop, bw, bh, br); ctx.fill(); ctx.stroke();
+    // しっぽ
+    ctx.fillStyle = '#fffff8';
+    ctx.beginPath();
+    ctx.moveTo(bx-8, by); ctx.lineTo(bx+8, by); ctx.lineTo(bx, by+12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bx-8, by); ctx.lineTo(bx, by+12); ctx.lineTo(bx+8, by); ctx.stroke();
+    // テキスト
+    ctx.fillStyle = '#222'; ctx.textAlign = 'center';
+    lines.forEach((ln, i) => ctx.fillText(ln, bx, bubbleTop + 18 + i*lineH));
+  }
+  ctx.restore();
+
+  // レベルアップテキスト
+  ctx.save(); ctx.globalAlpha=al;
+  const sc=1+Math.sin((165-t)*0.14)*0.07;
+  ctx.translate(W/2,H/2-20); ctx.scale(sc,sc);
+  ctx.textAlign='center';
+  ctx.fillStyle='#ffdd00'; ctx.shadowColor='#ff8800'; ctx.shadowBlur=28;
+  ctx.font='bold 54px sans-serif';
+  ctx.fillText(`レベル ${level}！`,0,0);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#cceeff'; ctx.font='22px sans-serif';
+  ctx.fillText(`同時に ${Math.min(level,6)} 個！  次は${catchesRequired()}個`,0,48);
+  ctx.restore(); ctx.globalAlpha=1;
+}
+
+// ── START / GAME OVER SCREENS ──
+function drawStart() {
+  ctx.fillStyle='rgba(0,0,0,0.7)'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.textAlign='center';
+  ctx.font='bold 40px sans-serif';
+  ctx.strokeStyle='#006622'; ctx.lineWidth=6;
+  ctx.strokeText('チョコの奇妙な冒険',W/2,H/2-108);
+  const tg=ctx.createLinearGradient(0,H/2-148,0,H/2-108);
+  tg.addColorStop(0,'#aaffaa'); tg.addColorStop(1,'#00ee55');
+  ctx.fillStyle=tg; ctx.fillText('チョコの奇妙な冒険',W/2,H/2-108);
+  ctx.fillStyle='white'; ctx.font='18px sans-serif';
+  ctx.fillText('チョコが投げる角砂糖をセッコの口でキャッチ！',W/2,H/2-56);
+  ctx.fillText('← → キー / マウス / 画面タッチで移動',W/2,H/2-28);
+  ctx.fillStyle='#ffaaaa'; ctx.font='16px sans-serif';
+  ctx.fillText('3回ミスすると再起不能！！',W/2,H/2+4);
+  const pulse=Math.sin(frame*0.07)*5;
+  ctx.fillStyle='#ffee44'; ctx.font='bold 23px sans-serif';
+  const startMsg = ('ontouchstart' in window) ? 'タップでスタート！' : 'スペース / クリックでスタート';
+  ctx.fillText(startMsg, W/2, H/2+70+pulse);
+  ctx.restore();
+}
+
+function drawGameOver() {
+  ctx.fillStyle='rgba(0,0,0,0.76)'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.textAlign='center';
+  ctx.strokeStyle='#660000'; ctx.lineWidth=5;
+  ctx.font='bold 52px sans-serif';
+  ctx.strokeText('再起不能！！',W/2,H/2-82);
+  ctx.fillStyle='#ff3344'; ctx.fillText('再起不能！！',W/2,H/2-82);
+  ctx.fillStyle='white'; ctx.font='bold 30px sans-serif';
+  ctx.fillText(`スコア: ${score}`,W/2,H/2-22);
+  ctx.fillStyle='#aaddff'; ctx.font='22px sans-serif';
+  ctx.fillText(`到達レベル: ${level}`,W/2,H/2+18);
+  const pulse=Math.sin(frame*0.07)*5;
+  ctx.fillStyle='#ffee44'; ctx.font='bold 22px sans-serif';
+  const restartMsg = ('ontouchstart' in window) ? 'タップでリスタート！' : 'スペース / クリックでリスタート';
+  ctx.fillText(restartMsg, W/2, H/2+90+pulse);
+  ctx.restore();
+}
+
+// ── TOUCH BUTTONS ──
+function drawTouchButtons() {
+  if (!('ontouchstart' in window)) return;
+  const bw = 110, bh = 52, by = H - 62, br = 14;
+  // Left button
+  const lx = 12;
+  ctx.save();
+  ctx.globalAlpha = touchLeft ? 0.75 : 0.35;
+  ctx.fillStyle = touchLeft ? '#ffe066' : '#ffffff';
+  roundRect(lx, by, bw, bh, br);
+  ctx.fill();
+  ctx.globalAlpha = touchLeft ? 0.95 : 0.55;
+  ctx.fillStyle = '#222';
+  ctx.font = 'bold 28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('◀', lx + bw/2, by + bh/2 + 10);
+  // Right button
+  const rx = W - bw - 12;
+  ctx.globalAlpha = touchRight ? 0.75 : 0.35;
+  ctx.fillStyle = touchRight ? '#ffe066' : '#ffffff';
+  roundRect(rx, by, bw, bh, br);
+  ctx.fill();
+  ctx.globalAlpha = touchRight ? 0.95 : 0.55;
+  ctx.fillStyle = '#222';
+  ctx.fillText('▶', rx + bw/2, by + bh/2 + 10);
+  ctx.restore();
+}
+
+// ── ENDING SCREEN ──
+function drawEnding() {
+  // 背景オーバーレイ
+  ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.textAlign = 'center';
+
+  // 金色パーティクル（回転）
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 + frame * 0.022;
+    const r = 130 + Math.sin(frame * 0.035 + i) * 22;
+    const px = W/2 + Math.cos(a) * r * 1.5;
+    const py = H/2 - 50 + Math.sin(a) * r * 0.65;
+    const sz = 2.5 + Math.sin(frame * 0.09 + i * 0.8) * 1.8;
+    ctx.fillStyle = `hsl(${42 + i * 5}, 100%, ${58 + Math.sin(frame * 0.07 + i) * 14}%)`;
+    ctx.beginPath(); ctx.arc(px, py, sz, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 「おめでとう！」
+  const pulse = 1 + Math.sin(frame * 0.08) * 0.04;
+  ctx.save();
+  ctx.translate(W/2, H/2 - 118); ctx.scale(pulse, pulse);
+  ctx.shadowColor = '#ff8800'; ctx.shadowBlur = 44;
+  ctx.font = 'bold 62px sans-serif';
+  ctx.fillStyle = '#ffee00';
+  ctx.fillText('おめでとう！', 0, 0);
+  ctx.restore(); ctx.shadowBlur = 0;
+
+  // 「これでお前もギャングの一員だ!!」
+  ctx.shadowColor = '#880000'; ctx.shadowBlur = 18;
+  ctx.font = 'bold 27px sans-serif';
+  ctx.fillStyle = '#ff6633';
+  ctx.fillText('これでお前もギャングの一員だ！！', W/2, H/2 - 60);
+  ctx.shadowBlur = 0;
+
+  // 装飾ライン（パッショーネ風）
+  ctx.strokeStyle = 'rgba(255,200,50,0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W/2 - 190, H/2 - 34); ctx.lineTo(W/2 - 85, H/2 - 34); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2 + 85,  H/2 - 34); ctx.lineTo(W/2 + 190, H/2 - 34); ctx.stroke();
+  // 中央ダイヤ
+  ctx.fillStyle = '#ffcc00';
+  ctx.save(); ctx.translate(W/2, H/2 - 34); ctx.rotate(Math.PI/4);
+  ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+
+  // スコア
+  ctx.fillStyle = 'white'; ctx.font = 'bold 25px sans-serif';
+  ctx.fillText(`最終スコア: ${score}`, W/2, H/2 + 4);
+
+  // セッコのコロッセオジョーク（吹き出し）
+  const bw = 340, bh = 78, bx2 = W/2 - bw/2, by2 = H/2 + 24;
+  ctx.fillStyle = '#fffff8'; ctx.strokeStyle = '#555'; ctx.lineWidth = 2;
+  roundRect(bx2, by2, bw, bh, 12); ctx.fill(); ctx.stroke();
+  // しっぽ
+  ctx.fillStyle = '#fffff8';
+  ctx.beginPath(); ctx.moveTo(W/2 - 10, by2); ctx.lineTo(W/2 + 10, by2); ctx.lineTo(W/2, by2 - 12);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(W/2 - 10, by2); ctx.lineTo(W/2, by2 - 12); ctx.lineTo(W/2 + 10, by2); ctx.stroke();
+  ctx.fillStyle = '#222'; ctx.font = '15px sans-serif';
+  ctx.fillText('「ところで コロッセオってさあ…', W/2, by2 + 26);
+  ctx.fillText('「殺っせよ」ォォって 聞こえない？」', W/2, by2 + 50);
+  ctx.fillStyle = '#888'; ctx.font = '13px sans-serif';
+  ctx.fillText('—— セッコ', W/2 + 110, by2 + 70);
+
+  // リスタート案内
+  const pulse2 = Math.sin(frame * 0.07) * 5;
+  ctx.fillStyle = '#ffee44'; ctx.font = 'bold 20px sans-serif';
+  const msg = ('ontouchstart' in window) ? 'タップでもう一度！' : 'スペース / クリックでもう一度！';
+  ctx.fillText(msg, W/2, H/2 + 148 + pulse2);
+
+  ctx.restore();
+}
+
+// ── MAIN LOOP ──
+function loop() {
+  update();
+  ctx.clearRect(0,0,W,H);
+  drawBG();
+  drawCubes();
+  drawSecco();
+  drawCioccolata();
+  drawParticles();
+  drawHUD();
+  drawTouchButtons();
+  if (gState==='LEVELUP')  drawLvUp();
+  if (gState==='START')    drawStart();
+  if (gState==='GAMEOVER') drawGameOver();
+  if (gState==='ENDING')   drawEnding();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
